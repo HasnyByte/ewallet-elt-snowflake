@@ -5,6 +5,7 @@ description = "E-wallet transactions ELT pipeline: Postgres to Snowflake with db
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "faker>=30.0",
     "psycopg[binary]>=3.2",
     "python-dotenv>=1.0",
 ]
@@ -24,4 +25,4 @@ select = ["E", "F", "I", "B", "UP"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["scripts"]
+pythonpath = [".", "scripts"]
