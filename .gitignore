@@ -1,0 +1,21 @@
+# Secrets and local config
+.env
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# dbt
+dbt/target/
+dbt/dbt_packages/
+dbt/logs/
+
+# Airflow local runtime files
+airflow/logs/
+
+# Local data and OS files
+data/local/
+.DS_Store
