@@ -18,6 +18,7 @@ from faker import Faker
 from generator import config
 from generator.db import connect
 from generator.entities import build_merchants, build_users, build_wallets
+from generator.transactions import TRANSACTION_COLUMNS, build_transactions
 
 # Child tables first, so TRUNCATE never trips over foreign keys.
 SOURCE_TABLES = ("app.transactions", "app.wallets", "app.merchants", "app.users")
@@ -95,6 +96,27 @@ def main() -> None:
             wallets,
         )
         print(f"Inserted {len(wallets):,} wallets")
+
+        # Transactions need wallet and merchant ids; wallets sorted by creation time.
+        wallet_keys = cur.execute(
+            "SELECT wallet_id, created_at FROM app.wallets ORDER BY created_at, wallet_id"
+        ).fetchall()
+        merchant_keys = cur.execute(
+            "SELECT merchant_id, category FROM app.merchants ORDER BY merchant_id"
+        ).fetchall()
+        transactions, quality = build_transactions(
+            config.NUM_TRANSACTIONS, wallet_keys, merchant_keys, now, rng
+        )
+        copy_rows(cur, "app.transactions", TRANSACTION_COLUMNS, transactions)
+        print(f"Inserted {len(transactions):,} transactions")
+        print(
+            "  of which: "
+            f"{quality['refunded_payment']:,} refunds, "
+            f"{quality['pending']:,} pending, "
+            f"{quality['double_submit']:,} double submits, "
+            f"{quality['orphan_merchant']:,} orphan merchants, "
+            f"{quality['invalid_amount']:,} invalid amounts"
+        )
     # Leaving the `with connect()` block commits everything at once (all or nothing).
 
     print(f"Backfill finished in {time.perf_counter() - started:.1f}s")
