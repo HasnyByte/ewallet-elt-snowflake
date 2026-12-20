@@ -66,6 +66,61 @@ def round_down(amount: int, step: int) -> int:
     return amount // step * step
 
 
+def format_ref(created_at: datetime, number: int) -> str:
+    """Public transaction reference, e.g. TRX-20261220-0000123 (date on the WIB clock)."""
+    return f"TRX-{created_at.astimezone(config.LOCAL_TZ):%Y%m%d}-{number:07d}"
+
+
+def draw_transaction(
+    rng: random.Random,
+    created_at: datetime,
+    wallets: list[tuple[int, datetime]],
+    eligible: int,
+    merchants: list[tuple[int, str]],
+    max_merchant_id: int,
+    now: datetime,
+    counts: Counter,
+) -> list:
+    """One transaction row (transaction_ref left empty) in TRANSACTION_COLUMNS order.
+
+    Only the first `eligible` wallets may be used: the ones that existed at created_at.
+    Shared by the backfill and the live simulator, so both follow the same rules.
+    """
+    tx_type = weighted_choice(rng, config.TRANSACTION_TYPE_WEIGHTS)
+    channel = weighted_choice(rng, config.CHANNEL_WEIGHTS[tx_type])
+    wallet_id = wallets[rng.randrange(eligible)][0]
+    counterparty_wallet_id = None
+    merchant_id = None
+    fee_idr = 0
+
+    if tx_type == "PAYMENT":
+        merchant_id, category = rng.choice(merchants)
+        low, high = config.PAYMENT_AMOUNT_RANGES[category]
+        amount_idr = round_down(rng.randint(low, high), 500)
+    elif tx_type == "TRANSFER":
+        counterparty_wallet_id = wallet_id
+        while counterparty_wallet_id == wallet_id:
+            counterparty_wallet_id = wallets[rng.randrange(eligible)][0]
+        amount_idr = round_down(rng.randint(*config.TRANSFER_AMOUNT_RANGE), 1_000)
+    else:  # TOPUP
+        amount_idr = rng.choice(config.TOPUP_AMOUNTS)
+        if channel == "BANK_TRANSFER":
+            fee_idr = config.TOPUP_BANK_FEE_IDR
+
+    status, updated_at = resolve_status(created_at, channel, now, rng)
+
+    # --- deliberate data quality problems -----------------------------------------
+    if tx_type == "PAYMENT" and rng.random() < config.ORPHAN_MERCHANT_RATE:
+        merchant_id = max_merchant_id + rng.randint(1, 500)
+        counts["orphan_merchant"] += 1
+    if rng.random() < config.INVALID_AMOUNT_RATE:
+        amount_idr = rng.choice([0, -amount_idr])
+        counts["invalid_amount"] += 1
+
+    return [None, tx_type, wallet_id, counterparty_wallet_id, merchant_id,
+            amount_idr, fee_idr, channel, status, created_at, updated_at]  # fmt: skip
+
+
 def build_transactions(
     n: int,
     wallets: list[tuple[int, datetime]],
@@ -73,12 +128,12 @@ def build_transactions(
     now: datetime,
     rng: random.Random,
 ) -> tuple[list[tuple], Counter]:
-    """Return (rows, quality_counts).
+    """Return (rows, quality_counts) for the backfill window.
 
     wallets:   (wallet_id, created_at) sorted by created_at
     merchants: (merchant_id, category)
-    A wallet is only used after it was created. Refunds and double submits are added on
-    top of n, so the final row count is slightly higher than n.
+    Refunds and double submits are added on top of n, so the final row count is slightly
+    higher than n.
     """
     window_start = now - timedelta(days=config.BACKFILL_DAYS)
     wallet_created = [created_at for _wallet_id, created_at in wallets]
@@ -95,40 +150,12 @@ def build_transactions(
             continue
         counts["base"] += 1
 
-        tx_type = weighted_choice(rng, config.TRANSACTION_TYPE_WEIGHTS)
-        channel = weighted_choice(rng, config.CHANNEL_WEIGHTS[tx_type])
-        wallet_id = wallets[rng.randrange(eligible)][0]
-        counterparty_wallet_id = None
-        merchant_id = None
-        fee_idr = 0
-
-        if tx_type == "PAYMENT":
-            merchant_id, category = rng.choice(merchants)
-            low, high = config.PAYMENT_AMOUNT_RANGES[category]
-            amount_idr = round_down(rng.randint(low, high), 500)
-        elif tx_type == "TRANSFER":
-            counterparty_wallet_id = wallet_id
-            while counterparty_wallet_id == wallet_id:
-                counterparty_wallet_id = wallets[rng.randrange(eligible)][0]
-            amount_idr = round_down(rng.randint(*config.TRANSFER_AMOUNT_RANGE), 1_000)
-        else:  # TOPUP
-            amount_idr = rng.choice(config.TOPUP_AMOUNTS)
-            if channel == "BANK_TRANSFER":
-                fee_idr = config.TOPUP_BANK_FEE_IDR
-
-        status, updated_at = resolve_status(created_at, channel, now, rng)
-
-        # --- deliberate data quality problems -------------------------------------
-        if tx_type == "PAYMENT" and rng.random() < config.ORPHAN_MERCHANT_RATE:
-            merchant_id = max_merchant_id + rng.randint(1, 500)
-            counts["orphan_merchant"] += 1
-        if rng.random() < config.INVALID_AMOUNT_RATE:
-            amount_idr = rng.choice([0, -amount_idr])
-            counts["invalid_amount"] += 1
-
-        row = [None, tx_type, wallet_id, counterparty_wallet_id, merchant_id,
-               amount_idr, fee_idr, channel, status, created_at, updated_at]  # fmt: skip
+        row = draw_transaction(
+            rng, created_at, wallets, eligible, merchants, max_merchant_id, now, counts
+        )
         rows.append(row)
+        tx_type, wallet_id, merchant_id, amount_idr = row[1], row[2], row[4], row[5]
+        status, updated_at = row[8], row[10]
 
         if tx_type == "PAYMENT" and status == "SUCCESS":
             if rng.random() < config.DOUBLE_SUBMIT_RATE:
@@ -149,6 +176,6 @@ def build_transactions(
 
     rows.sort(key=lambda r: r[CREATED_AT])
     for i, row in enumerate(rows, start=1):
-        row[0] = f"TRX-{row[CREATED_AT]:%Y%m%d}-{i:07d}"
+        row[0] = format_ref(row[CREATED_AT], i)
     counts["pending"] = sum(1 for row in rows if row[8] == "PENDING")
     return [tuple(row) for row in rows], counts

@@ -2,7 +2,7 @@ import random
 from datetime import UTC, datetime, timedelta
 
 from generator import config
-from generator.transactions import TRANSACTION_COLUMNS, build_transactions
+from generator.transactions import TRANSACTION_COLUMNS, build_transactions, format_ref
 
 NOW = datetime(2026, 12, 20, 12, tzinfo=UTC)
 N = 20_000
@@ -83,3 +83,9 @@ def test_deliberate_quality_problems_are_present():
     assert counts["invalid_amount"] > 0
     assert len(invalid_amounts) >= counts["invalid_amount"]
     assert counts["double_submit"] > 0
+
+
+def test_format_ref_uses_the_wib_date():
+    late_evening_utc = datetime(2026, 12, 20, 17, 59, tzinfo=UTC)  # 00:59 WIB on Dec 21
+
+    assert format_ref(late_evening_utc, 42) == "TRX-20261221-0000042"
