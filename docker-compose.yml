@@ -17,5 +17,24 @@ services:
       retries: 5
     restart: unless-stopped
 
+  app-simulator:
+    build:
+      context: .
+      dockerfile: generator/Dockerfile
+    container_name: ewallet-app-simulator
+    environment:
+      # Inside the compose network the database is reached by service name and internal port.
+      SOURCE_DB_HOST: source-db
+      SOURCE_DB_PORT: "5432"
+      SOURCE_DB_NAME: ${SOURCE_DB_NAME}
+      SOURCE_DB_USER: ${SOURCE_DB_USER}
+      SOURCE_DB_PASSWORD: ${SOURCE_DB_PASSWORD}
+      SIMULATOR_INTERVAL_SECONDS: ${SIMULATOR_INTERVAL_SECONDS:-300}
+      SIMULATOR_TRANSACTIONS_PER_HOUR: ${SIMULATOR_TRANSACTIONS_PER_HOUR:-350}
+    depends_on:
+      source-db:
+        condition: service_healthy
+    restart: unless-stopped
+
 volumes:
   source_db_data:

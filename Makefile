@@ -1,38 +1,46 @@
-# Common commands for local development. Run `make` to list them.
 .DEFAULT_GOAL := help
-.PHONY: help up down ps logs psql install check-db lint format test
 
 help: ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-10s %s\n", $$1, $$2}'
 
-up: ## Start local containers in the background
-	docker compose up -d
+up: ## Build images and start all containers in the background
+	docker compose up -d --build
 
-down: ## Stop and remove containers (data in volumes is kept)
+down: ## Stop and remove containers (data volume is kept)
 	docker compose down
 
 ps: ## Show container status
 	docker compose ps
 
-logs: ## Follow source database logs (Ctrl+C to exit)
+logs: ## Follow source database logs
 	docker compose logs -f source-db
 
-psql: ## Open an interactive psql shell in the source database
+sim-logs: ## Follow app simulator logs
+	docker compose logs -f app-simulator
+
+psql: ## Open psql inside the source database container
 	docker compose exec source-db sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
 
-install: ## Create .venv and install Python dependencies
+schema: ## Create or update the source schema (idempotent)
+	docker compose exec -T source-db sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -v ON_ERROR_STOP=1' < generator/schema.sql
+
+backfill: ## Load 3 months of history (refuses if data already exists)
+	uv run python -m generator.backfill
+
+install: ## Install Python dependencies with uv
 	uv sync
 
-check-db: ## Verify the source database is reachable with .env credentials
+check-db: ## Check that the source database accepts connections
 	uv run python scripts/check_source_db.py
 
-lint: ## Check Python code style and formatting
+lint: ## Lint and check formatting
 	uv run ruff check .
 	uv run ruff format --check .
 
-format: ## Auto-fix Python lint issues and formatting
-	uv run ruff check . --fix
+format: ## Auto-format code
 	uv run ruff format .
 
 test: ## Run unit tests
 	uv run pytest
+
+.PHONY: help up down ps logs sim-logs psql schema backfill install check-db lint format test
