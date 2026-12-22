@@ -1,7 +1,11 @@
 .DEFAULT_GOAL := help
 
+# Load .env so recipes can use its values (never committed: see .gitignore).
+-include .env
+export
+
 help: ## Show available commands
-	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-10s %s\n", $$1, $$2}'
+	@grep -hE '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-15s %s\n", $$1, $$2}'
 
 up: ## Build images and start all containers in the background
 	docker compose up -d --build
@@ -24,6 +28,9 @@ psql: ## Open psql inside the source database container
 schema: ## Create or update the source schema (idempotent)
 	docker compose exec -T source-db sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -v ON_ERROR_STOP=1' < generator/schema.sql
 
+extractor-role: ## Create or update the read-only extractor role (idempotent)
+	docker compose exec -T -e EXTRACTOR_DB_PASSWORD="$$EXTRACTOR_DB_PASSWORD" source-db sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -v ON_ERROR_STOP=1 -v extractor_password="$$EXTRACTOR_DB_PASSWORD"' < extractor/extractor_role.sql
+
 backfill: ## Load 3 months of history (refuses if data already exists)
 	uv run python -m generator.backfill
 
@@ -43,4 +50,4 @@ format: ## Auto-format code
 test: ## Run unit tests
 	uv run pytest
 
-.PHONY: help up down ps logs sim-logs psql schema backfill install check-db lint format test
+.PHONY: help up down ps logs sim-logs psql schema extractor-role backfill install check-db lint format test
