@@ -38,7 +38,7 @@ install: ## Install Python dependencies with uv
 	uv sync
 
 check-db: ## Check that the source database accepts connections
-	uv run python scripts/check_source_db.py
+	uv run python -m scripts.check_source_db
 
 lint: ## Lint and check formatting
 	uv run ruff check .

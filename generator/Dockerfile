@@ -9,6 +9,7 @@ ENV UV_COMPILE_BYTECODE=1 \
 COPY pyproject.toml uv.lock README.md ./
 RUN uv sync --frozen --no-dev --no-install-project
 
+COPY common ./common
 COPY generator ./generator
 
 CMD ["/app/.venv/bin/python", "-m", "generator.simulator"]

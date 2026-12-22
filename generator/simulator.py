@@ -26,8 +26,8 @@ import psycopg
 from dotenv import load_dotenv
 from faker import Faker
 
+from common.source_db import connect
 from generator import config
-from generator.db import connect
 from generator.entities import weighted_choice
 from generator.transactions import TRANSACTION_COLUMNS, draw_transaction, format_ref
 

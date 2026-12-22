@@ -15,8 +15,8 @@ from datetime import UTC, datetime, timedelta
 import psycopg
 from faker import Faker
 
+from common.source_db import connect
 from generator import config
-from generator.db import connect
 from generator.entities import build_merchants, build_users, build_wallets
 from generator.transactions import TRANSACTION_COLUMNS, build_transactions
 
