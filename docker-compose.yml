@@ -1,3 +1,36 @@
+# Settings shared by every Airflow container.
+x-airflow-common: &airflow-common
+  build:
+    context: .
+    dockerfile: airflow/Dockerfile
+  image: ewallet-airflow
+  environment: &airflow-env
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__CORE__PARALLELISM: "4"
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://airflow-apiserver:8080/execution/
+    AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY}
+    AIRFLOW__API_AUTH__JWT_SECRET: ${AIRFLOW_JWT_SECRET}
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:${AIRFLOW_DB_PASSWORD}@airflow-db/airflow
+    # No login page. Safe only because the UI is published on 127.0.0.1 below.
+    AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "true"
+    # Used by the extractor.
+    SOURCE_DB_HOST: source-db
+    SOURCE_DB_PORT: "5432"
+    SOURCE_DB_NAME: ${SOURCE_DB_NAME}
+    EXTRACTOR_DB_USER: ${EXTRACTOR_DB_USER}
+    EXTRACTOR_DB_PASSWORD: ${EXTRACTOR_DB_PASSWORD}
+    AWS_PROFILE: ${AWS_PROFILE}
+    S3_LANDING_BUCKET: ${S3_LANDING_BUCKET}
+  volumes:
+    - ./airflow/dags:/opt/airflow/dags:ro
+    - airflow_logs:/opt/airflow/logs
+    - ~/.aws:/home/airflow/.aws:ro
+  restart: unless-stopped
+  depends_on:
+    airflow-init:
+      condition: service_completed_successfully
+
 services:
   source-db:
     image: postgres:17
@@ -36,5 +69,60 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  # Airflow's own metadata: DAG runs, task states, schedules. Not our business data.
+  airflow-db:
+    image: postgres:17
+    container_name: ewallet-airflow-db
+    environment:
+      POSTGRES_DB: airflow
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: ${AIRFLOW_DB_PASSWORD}
+    volumes:
+      - airflow_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U airflow -d airflow"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # Runs once per `make up`: creates or upgrades the metadata tables, then exits.
+  airflow-init:
+    <<: *airflow-common
+    container_name: ewallet-airflow-init
+    command: db migrate
+    restart: "no"
+    depends_on:
+      airflow-db:
+        condition: service_healthy
+
+  # Web UI and the API that running tasks report to.
+  airflow-apiserver:
+    <<: *airflow-common
+    container_name: ewallet-airflow-apiserver
+    command: api-server
+    ports:
+      - "127.0.0.1:8080:8080"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/api/v2/monitor/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  # Decides what must run and, with LocalExecutor, runs the tasks itself.
+  airflow-scheduler:
+    <<: *airflow-common
+    container_name: ewallet-airflow-scheduler
+    command: scheduler
+
+  # Reads the Python files in airflow/dags.
+  airflow-dag-processor:
+    <<: *airflow-common
+    container_name: ewallet-airflow-dag-processor
+    command: dag-processor
+
 volumes:
   source_db_data:
+  airflow_db_data:
+  airflow_logs:
