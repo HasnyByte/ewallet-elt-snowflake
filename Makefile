@@ -34,6 +34,12 @@ extractor-role: ## Create or update the read-only extractor role (idempotent)
 backfill: ## Load 3 months of history (refuses if data already exists)
 	uv run python -m generator.backfill
 
+extract: ## Extract new and changed rows from Postgres to S3
+	uv run python -m extractor.extract
+
+verify-landing: ## Check that S3 holds every source row exactly once
+	uv run python -m scripts.verify_landing
+
 install: ## Install Python dependencies with uv
 	uv sync
 
@@ -50,4 +56,4 @@ format: ## Auto-format code
 test: ## Run unit tests
 	uv run pytest
 
-.PHONY: help up down ps logs sim-logs psql schema extractor-role backfill install check-db lint format test
+.PHONY: help up down ps logs sim-logs psql schema extractor-role backfill extract verify-landing install check-db lint format test
