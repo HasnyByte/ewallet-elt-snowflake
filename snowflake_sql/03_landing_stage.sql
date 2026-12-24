@@ -1,0 +1,12 @@
+-- Stage: the S3 landing folder as seen from Snowflake.
+USE ROLE SYSADMIN;
+
+CREATE STAGE IF NOT EXISTS EWALLET.RAW.LANDING
+    URL = 's3://ewallet-elt-landing/landing/'
+    STORAGE_INTEGRATION = EWALLET_S3
+    FILE_FORMAT = (TYPE = PARQUET USE_LOGICAL_TYPE = TRUE);
+
+GRANT USAGE ON STAGE EWALLET.RAW.LANDING TO ROLE EWALLET_LOADER;
+
+-- Check: Snowflake can see the Parquet files.
+LIST @EWALLET.RAW.LANDING;
