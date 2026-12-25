@@ -40,6 +40,9 @@ extract: ## Extract new and changed rows from Postgres to S3
 verify-landing: ## Check that S3 holds every source row exactly once
 	uv run python -m scripts.verify_landing
 
+load: ## Load new landing files into Snowflake RAW
+	uv run python -m loader.load
+
 install: ## Install Python dependencies with uv
 	uv sync
 
@@ -56,4 +59,4 @@ format: ## Auto-format code
 test: ## Run unit tests
 	uv run pytest
 
-.PHONY: help up down ps logs sim-logs psql schema extractor-role backfill extract verify-landing install check-db lint format test
+.PHONY: help up down ps logs sim-logs psql schema extractor-role backfill extract verify-landing load install check-db lint format test

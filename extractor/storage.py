@@ -22,6 +22,17 @@ def read_watermark(s3: Any, bucket: str) -> datetime | None:
     return datetime.fromisoformat(json.loads(body)["window_end"])
 
 
+def list_landed_files(s3: Any, bucket: str) -> list[dict]:
+    """All non-empty files recorded in the manifests: [{"table", "key", "rows"}, ...]."""
+    pages = s3.get_paginator("list_objects_v2").paginate(Bucket=bucket, Prefix=MANIFEST_PREFIX)
+    files = []
+    for page in pages:
+        for item in page.get("Contents", []):
+            body = s3.get_object(Bucket=bucket, Key=item["Key"])["Body"].read()
+            files += [file for file in json.loads(body)["files"] if file["key"]]
+    return files
+
+
 def write_data(s3: Any, bucket: str, key: str, body: bytes) -> None:
     s3.put_object(Bucket=bucket, Key=key, Body=body)
 

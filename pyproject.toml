@@ -10,6 +10,7 @@ dependencies = [
     "psycopg[binary]>=3.2",
     "pyarrow>=27.0.0",
     "python-dotenv>=1.0",
+    "snowflake-connector-python>=5.4.0",
 ]
 
 [dependency-groups]

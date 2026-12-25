@@ -10,7 +10,6 @@ Usage (from the repository root):
 """
 
 import io
-import json
 import os
 import sys
 from collections import Counter
@@ -21,9 +20,8 @@ import pyarrow.parquet as pq
 from dotenv import load_dotenv
 
 from common.source_db import EXTRACTOR, connect
-from extractor.storage import read_watermark
+from extractor.storage import list_landed_files, read_watermark
 from extractor.tables import TABLES
-from extractor.window import MANIFEST_PREFIX
 
 
 def compare(source: Iterable[tuple], landed: Iterable[tuple]) -> tuple[int, int]:
@@ -32,17 +30,6 @@ def compare(source: Iterable[tuple], landed: Iterable[tuple]) -> tuple[int, int]
     missing = sum(1 for version in source if version not in landed_counts)
     duplicated = sum(count - 1 for count in landed_counts.values())
     return missing, duplicated
-
-
-def list_landed_files(s3, bucket: str) -> list[dict]:
-    """All non-empty files recorded in the manifests."""
-    pages = s3.get_paginator("list_objects_v2").paginate(Bucket=bucket, Prefix=MANIFEST_PREFIX)
-    files = []
-    for page in pages:
-        for item in page.get("Contents", []):
-            body = s3.get_object(Bucket=bucket, Key=item["Key"])["Body"].read()
-            files += [file for file in json.loads(body)["files"] if file["key"]]
-    return files
 
 
 def main() -> None:
