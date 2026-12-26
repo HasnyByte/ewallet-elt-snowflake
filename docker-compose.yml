@@ -22,10 +22,15 @@ x-airflow-common: &airflow-common
     EXTRACTOR_DB_PASSWORD: ${EXTRACTOR_DB_PASSWORD}
     AWS_PROFILE: ${AWS_PROFILE}
     S3_LANDING_BUCKET: ${S3_LANDING_BUCKET}
+    # Used by the loader. The key itself is mounted below, never baked into the image.
+    SNOWFLAKE_ACCOUNT: ${SNOWFLAKE_ACCOUNT}
+    SNOWFLAKE_USER: ${SNOWFLAKE_USER}
+    SNOWFLAKE_PRIVATE_KEY_FILE: /opt/keys/ewallet_loader_key.p8
   volumes:
     - ./airflow/dags:/opt/airflow/dags:ro
     - airflow_logs:/opt/airflow/logs
     - ~/.aws:/home/airflow/.aws:ro
+    - ~/.snowflake/ewallet_loader_key.p8:/opt/keys/ewallet_loader_key.p8:ro
   restart: unless-stopped
   depends_on:
     airflow-init:

@@ -1,4 +1,4 @@
-"""Hourly e-wallet ELT: Postgres to the S3 landing bucket, then verify the result."""
+"""Hourly e-wallet EL: Postgres to the S3 landing bucket to Snowflake RAW."""
 
 from datetime import datetime, timedelta
 
@@ -10,7 +10,7 @@ PIPELINE = "cd /opt/pipeline && .venv/bin/python -m"
 
 with DAG(
     dag_id="ewallet_elt",
-    description="Extract changed rows from Postgres to S3 and verify them",
+    description="Extract changed rows from Postgres to S3, verify them, load them to Snowflake",
     # Minute 15: the extractor closes an hour 10 minutes after it ends.
     schedule="15 * * * *",
     start_date=datetime(2026, 12, 1),
@@ -33,5 +33,10 @@ with DAG(
         task_id="verify_landing",
         bash_command=f"{PIPELINE} scripts.verify_landing",
     )
+    load_to_snowflake = BashOperator(
+        task_id="load_to_snowflake",
+        bash_command=f"{PIPELINE} loader.load",
+    )
 
-    extract_to_s3 >> verify_landing
+    # Only verified files are loaded.
+    extract_to_s3 >> verify_landing >> load_to_snowflake

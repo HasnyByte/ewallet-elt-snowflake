@@ -17,6 +17,7 @@ COPY --chown=airflow:root pyproject.toml uv.lock README.md ./
 RUN env -u VIRTUAL_ENV uv sync --frozen --no-cache --no-dev --no-install-project
 COPY --chown=airflow:root common ./common
 COPY --chown=airflow:root extractor ./extractor
+COPY --chown=airflow:root loader ./loader
 COPY --chown=airflow:root scripts ./scripts
 
 WORKDIR /opt/airflow
