@@ -1,0 +1,14 @@
+# How dbt signs in to Snowflake. No secrets here: the private key stays outside the repository.
+ewallet:
+  target: prod
+  outputs:
+    prod:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: EWALLET_TRANSFORMER_SVC
+      private_key_path: "{{ env_var('SNOWFLAKE_DBT_KEY_FILE', env_var('HOME') ~ '/.snowflake/ewallet_transformer_key.p8') }}"
+      role: EWALLET_TRANSFORMER
+      warehouse: EWALLET_WH
+      database: EWALLET
+      schema: ANALYTICS
+      threads: 4
