@@ -1,0 +1,10 @@
+[theme]
+base = "dark"
+primaryColor = "#1db5a3"
+backgroundColor = "#071413"
+secondaryBackgroundColor = "#0c201e"
+textColor = "#eef6f5"
+font = "Jost:https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap"
+
+[browser]
+gatherUsageStats = false

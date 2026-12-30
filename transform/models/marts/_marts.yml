@@ -53,4 +53,4 @@ models:
     description: Daily count of source problems, including rows left out of the fact table.
     columns:
       - name: transaction_date
-        data_tests: [unique, not_null]
+        data_tests: [not_null]

@@ -49,6 +49,9 @@ dbt: ## Build dbt models and run their tests
 dashboard-data: ## Export the dashboard marts from Snowflake to CSV
 	uv run python -m dashboard.export_data
 
+dashboard: ## Open the dashboard at http://localhost:8501
+	uv run --isolated --no-project --python 3.12 --with-requirements dashboard/requirements.txt streamlit run dashboard/app.py
+
 install: ## Install Python dependencies with uv
 	uv sync
 
@@ -65,4 +68,4 @@ format: ## Auto-format code
 test: ## Run unit tests
 	uv run pytest
 
-.PHONY: help up down ps logs sim-logs psql schema extractor-role backfill extract verify-landing load dbt dashboard-data install check-db lint format test
+.PHONY: help up down ps logs sim-logs psql schema extractor-role backfill extract verify-landing load dbt dashboard-data dashboard install check-db lint format test
