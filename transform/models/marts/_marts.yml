@@ -54,3 +54,11 @@ models:
     columns:
       - name: transaction_date
         data_tests: [not_null]
+
+  - name: dim_users_history
+    description: User history (SCD type 2). valid_to is null for the current version.
+    columns:
+      - name: user_id
+        data_tests: [not_null]
+      - name: valid_from
+        data_tests: [not_null]
