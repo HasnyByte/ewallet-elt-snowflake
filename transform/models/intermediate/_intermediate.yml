@@ -1,0 +1,11 @@
+models:
+  - name: int_transactions_checked
+    description: One row per transaction with owner, business date and data quality flags.
+    columns:
+      - name: transaction_id
+        data_tests: [unique, not_null]
+      - name: user_id
+        data_tests: [not_null]
+      - name: is_reportable
+        description: False for invalid amounts and double submits. Metrics must use only true rows.
+        data_tests: [not_null]
