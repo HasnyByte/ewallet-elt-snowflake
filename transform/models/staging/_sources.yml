@@ -1,0 +1,9 @@
+sources:
+  - name: raw
+    database: EWALLET
+    schema: RAW
+    tables:
+      - name: users
+      - name: merchants
+      - name: wallets
+      - name: transactions

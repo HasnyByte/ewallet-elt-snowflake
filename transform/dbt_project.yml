@@ -5,3 +5,10 @@ profile: ewallet
 
 model-paths: ["models"]
 macro-paths: ["macros"]
+
+# One schema per layer in the EWALLET database.
+models:
+  ewallet:
+    staging:
+      +schema: staging
+      +materialized: view

@@ -43,6 +43,9 @@ verify-landing: ## Check that S3 holds every source row exactly once
 load: ## Load new landing files into Snowflake RAW
 	uv run python -m loader.load
 
+dbt: ## Build dbt models and run their tests
+	uv run dbt build --project-dir transform --profiles-dir transform
+
 install: ## Install Python dependencies with uv
 	uv sync
 
@@ -59,4 +62,4 @@ format: ## Auto-format code
 test: ## Run unit tests
 	uv run pytest
 
-.PHONY: help up down ps logs sim-logs psql schema extractor-role backfill extract verify-landing load install check-db lint format test
+.PHONY: help up down ps logs sim-logs psql schema extractor-role backfill extract verify-landing load dbt install check-db lint format test
