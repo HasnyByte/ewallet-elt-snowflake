@@ -46,6 +46,9 @@ load: ## Load new landing files into Snowflake RAW
 dbt: ## Build dbt models and run their tests
 	uv run dbt build --project-dir transform --profiles-dir transform
 
+dashboard-data: ## Export the dashboard marts from Snowflake to CSV
+	uv run python -m dashboard.export_data
+
 install: ## Install Python dependencies with uv
 	uv sync
 
@@ -62,4 +65,4 @@ format: ## Auto-format code
 test: ## Run unit tests
 	uv run pytest
 
-.PHONY: help up down ps logs sim-logs psql schema extractor-role backfill extract verify-landing load dbt install check-db lint format test
+.PHONY: help up down ps logs sim-logs psql schema extractor-role backfill extract verify-landing load dbt dashboard-data install check-db lint format test

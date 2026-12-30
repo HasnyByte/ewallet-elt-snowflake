@@ -37,3 +37,20 @@ models:
     columns:
       - name: transaction_date
         data_tests: [not_null]
+
+  - name: mart_hourly_transactions
+    description: Transactions per date and hour of the day (Jakarta clock).
+    columns:
+      - name: transaction_hour
+        data_tests:
+          - accepted_values:
+              name: transaction_hour_is_valid
+              arguments:
+                values: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
+                quote: false
+
+  - name: mart_daily_data_quality
+    description: Daily count of source problems, including rows left out of the fact table.
+    columns:
+      - name: transaction_date
+        data_tests: [unique, not_null]

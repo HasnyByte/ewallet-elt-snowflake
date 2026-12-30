@@ -1,4 +1,4 @@
-"""Connect to Snowflake as the pipeline's service user, with a key pair."""
+"""Connect to Snowflake as one of the project's service users, with a key pair."""
 
 import os
 from pathlib import Path
@@ -6,24 +6,36 @@ from pathlib import Path
 import snowflake.connector
 
 
-def connect() -> snowflake.connector.SnowflakeConnection:
-    """Open a connection from the SNOWFLAKE_* settings. Raises ValueError when one is missing."""
-    names = ("SNOWFLAKE_ACCOUNT", "SNOWFLAKE_USER", "SNOWFLAKE_PRIVATE_KEY_FILE")
-    missing = [name for name in names if not os.getenv(name)]
+def connect(
+    user: str | None = None,
+    key_file: str | None = None,
+    role: str = "EWALLET_LOADER",
+    schema: str = "RAW",
+) -> snowflake.connector.SnowflakeConnection:
+    """Open a connection. User and key default to the loader's SNOWFLAKE_* settings.
+
+    Raises ValueError when a setting or the key file is missing.
+    """
+    settings = {
+        "SNOWFLAKE_ACCOUNT": os.getenv("SNOWFLAKE_ACCOUNT"),
+        "SNOWFLAKE_USER": user or os.getenv("SNOWFLAKE_USER"),
+        "SNOWFLAKE_PRIVATE_KEY_FILE": key_file or os.getenv("SNOWFLAKE_PRIVATE_KEY_FILE"),
+    }
+    missing = [name for name, value in settings.items() if not value]
     if missing:
         raise ValueError(f"{', '.join(missing)} not set. Check your .env file.")
-    key_file = Path(os.environ["SNOWFLAKE_PRIVATE_KEY_FILE"]).expanduser()
-    if not key_file.is_file():
-        raise ValueError(f"private key not found: {key_file}")
+    key_path = Path(settings["SNOWFLAKE_PRIVATE_KEY_FILE"]).expanduser()
+    if not key_path.is_file():
+        raise ValueError(f"private key not found: {key_path}")
     return snowflake.connector.connect(
-        account=os.environ["SNOWFLAKE_ACCOUNT"],
-        user=os.environ["SNOWFLAKE_USER"],
+        account=settings["SNOWFLAKE_ACCOUNT"],
+        user=settings["SNOWFLAKE_USER"],
         authenticator="SNOWFLAKE_JWT",
-        private_key_file=str(key_file),
-        role="EWALLET_LOADER",
+        private_key_file=str(key_path),
+        role=role,
         warehouse="EWALLET_WH",
         database="EWALLET",
-        schema="RAW",
+        schema=schema,
         login_timeout=60,
         # The pipeline runs no async queries, so always end the session on close.
         enable_server_session_keep_alive_auto_detection=False,
