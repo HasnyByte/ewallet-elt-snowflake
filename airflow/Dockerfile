@@ -19,5 +19,6 @@ COPY --chown=airflow:root common ./common
 COPY --chown=airflow:root extractor ./extractor
 COPY --chown=airflow:root loader ./loader
 COPY --chown=airflow:root scripts ./scripts
+COPY --chown=airflow:root transform ./transform
 
 WORKDIR /opt/airflow

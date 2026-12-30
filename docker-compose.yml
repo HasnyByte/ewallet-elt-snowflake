@@ -26,11 +26,14 @@ x-airflow-common: &airflow-common
     SNOWFLAKE_ACCOUNT: ${SNOWFLAKE_ACCOUNT}
     SNOWFLAKE_USER: ${SNOWFLAKE_USER}
     SNOWFLAKE_PRIVATE_KEY_FILE: /opt/keys/ewallet_loader_key.p8
+    # Used by dbt, which signs in as its own user.
+    SNOWFLAKE_DBT_KEY_FILE: /opt/keys/ewallet_transformer_key.p8
   volumes:
     - ./airflow/dags:/opt/airflow/dags:ro
     - airflow_logs:/opt/airflow/logs
     - ~/.aws:/home/airflow/.aws:ro
     - ~/.snowflake/ewallet_loader_key.p8:/opt/keys/ewallet_loader_key.p8:ro
+    - ~/.snowflake/ewallet_transformer_key.p8:/opt/keys/ewallet_transformer_key.p8:ro
   restart: unless-stopped
   depends_on:
     airflow-init:
