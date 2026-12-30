@@ -1,0 +1,33 @@
+models:
+  - name: dim_users
+    description: One row per user, without personal contact data.
+    columns:
+      - name: user_id
+        data_tests: [unique, not_null]
+
+  - name: dim_merchants
+    description: One row per merchant, plus -1 for unknown merchants.
+    columns:
+      - name: merchant_id
+        data_tests: [unique, not_null]
+
+  - name: fct_transactions
+    description: One row per reportable transaction (no invalid amounts, no double submits).
+    columns:
+      - name: transaction_id
+        data_tests: [unique, not_null]
+      - name: user_id
+        data_tests:
+          - not_null
+          - relationships:
+              name: fct_user_exists
+              arguments:
+                to: ref('dim_users')
+                field: user_id
+      - name: merchant_id
+        data_tests:
+          - relationships:
+              name: fct_merchant_exists
+              arguments:
+                to: ref('dim_merchants')
+                field: merchant_id
