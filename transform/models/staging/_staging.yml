@@ -1,17 +1,65 @@
+# Default severity is error: the build stops. Known source problems use warn: they are
+# reported on every run, and the marts decide how to handle those rows.
 models:
   - name: stg_users
     columns:
       - name: user_id
         data_tests: [unique, not_null]
+
   - name: stg_merchants
     columns:
       - name: merchant_id
         data_tests: [unique, not_null]
+
   - name: stg_wallets
     columns:
       - name: wallet_id
         data_tests: [unique, not_null]
+      - name: user_id
+        data_tests:
+          - relationships:
+              name: wallet_belongs_to_a_user
+              arguments:
+                to: ref('stg_users')
+                field: user_id
+
   - name: stg_transactions
     columns:
       - name: transaction_id
         data_tests: [unique, not_null]
+      - name: transaction_ref
+        data_tests: [unique, not_null]
+      - name: transaction_type
+        data_tests:
+          - accepted_values:
+              name: transaction_type_is_known
+              arguments:
+                values: [TOPUP, TRANSFER, PAYMENT, REFUND]
+      - name: channel
+        data_tests:
+          - accepted_values:
+              name: transaction_channel_is_known
+              arguments:
+                values: [APP, QRIS, BANK_TRANSFER]
+      - name: status
+        data_tests:
+          - accepted_values:
+              name: transaction_status_is_known
+              arguments:
+                values: [PENDING, SUCCESS, FAILED, REFUNDED]
+      - name: wallet_id
+        data_tests:
+          - relationships:
+              name: transaction_wallet_exists
+              arguments:
+                to: ref('stg_wallets')
+                field: wallet_id
+      - name: merchant_id
+        data_tests:
+          - relationships:
+              name: transaction_merchant_exists
+              arguments:
+                to: ref('stg_merchants')
+                field: merchant_id
+              config:
+                severity: warn
