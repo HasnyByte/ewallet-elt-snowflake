@@ -31,3 +31,9 @@ models:
               arguments:
                 to: ref('dim_merchants')
                 field: merchant_id
+
+  - name: mart_daily_transactions
+    description: Daily totals per transaction type, channel and merchant category.
+    columns:
+      - name: transaction_date
+        data_tests: [not_null]
