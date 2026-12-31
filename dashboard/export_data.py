@@ -4,17 +4,21 @@ Run from the repository root: python -m dashboard.export_data
 """
 
 import csv
-import os
 import sys
 from pathlib import Path
 
 import snowflake.connector
 from dotenv import load_dotenv
 
-from common.snowflake_db import connect
+from common.snowflake_db import connect_as_transformer
 
 DATA_DIR = Path(__file__).parent / "data"
-MARTS = ("mart_daily_transactions", "mart_hourly_transactions", "mart_daily_data_quality")
+MARTS = (
+    "mart_daily_transactions",
+    "mart_hourly_transactions",
+    "mart_daily_data_quality",
+    "mart_pipeline_runs",
+)
 
 
 def export_mart(cur, mart: str, data_dir: Path) -> int:
@@ -35,17 +39,7 @@ def main() -> int:
     load_dotenv()
     DATA_DIR.mkdir(exist_ok=True)
     try:
-        with (
-            connect(
-                user="EWALLET_TRANSFORMER_SVC",
-                key_file=os.getenv(
-                    "SNOWFLAKE_DBT_KEY_FILE", "~/.snowflake/ewallet_transformer_key.p8"
-                ),
-                role="EWALLET_TRANSFORMER",
-                schema="MARTS",
-            ) as conn,
-            conn.cursor() as cur,
-        ):
+        with connect_as_transformer(schema="MARTS") as conn, conn.cursor() as cur:
             for mart in MARTS:
                 print(f"{mart:<26} {export_mart(cur, mart, DATA_DIR):>6,} rows")
     except (ValueError, snowflake.connector.Error) as error:

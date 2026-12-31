@@ -62,3 +62,15 @@ models:
         data_tests: [not_null]
       - name: valid_from
         data_tests: [not_null]
+
+  - name: mart_pipeline_runs
+    description: One row per recorded Airflow run, with its reconciliation result.
+    columns:
+      - name: run_id
+        data_tests: [unique, not_null]
+      - name: status
+        data_tests:
+          - accepted_values:
+              name: pipeline_run_status_is_known
+              arguments:
+                values: [SUCCESS, FAILED]

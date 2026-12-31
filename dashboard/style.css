@@ -48,6 +48,18 @@
     background: var(--teal);
 }
 
+.stop .number { font-size: 1.15rem; }
+.middle { align-items: center; }
+.badge.failed { background: #8c2f2a; }
+.runs-label { margin-top: 0.7rem; }
+.runs { display: flex; gap: 3px; margin-top: 0.3rem; }
+.run {
+    flex: 1; max-width: 22px; height: 20px; border-radius: 3px; background: #1db5a3;
+    color: #fff; font-size: 0.9rem; line-height: 20px; text-align: center;
+}
+.run.failed { background: #c2453d; }
+.problems { margin-top: 0.8rem; }
+
 /* Horizontal bars and gauges */
 .bar { margin-top: 0.55rem; }
 .bar .track-bg { background: #12302d; border-radius: 3px; height: 9px; margin-top: 0.2rem; }

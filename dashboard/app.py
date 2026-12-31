@@ -18,14 +18,15 @@ HOUR_LABEL = "(datum.value < 10 ? '0' : '') + datum.value + ':00'"
 PERIODS = {"7 days": 7, "30 days": 30, "All": None}
 TYPES = {"PAYMENT": "Payment", "TRANSFER": "Transfer", "TOPUP": "Top-up", "REFUND": "Refund"}
 CHANNELS = {"APP": "App", "QRIS": "QRIS", "BANK_TRANSFER": "Bank transfer"}
+RUNS_SHOWN = 24
 
 
 # --- data -----------------------------------------------------------------------------
 
 
-@st.cache_data
-def load(mart: str) -> pd.DataFrame:
-    return pd.read_csv(FOLDER / "data" / f"{mart}.csv", parse_dates=["transaction_date"])
+@st.cache_data(ttl="1h")  # new CSV files show up within an hour, without a restart
+def load(mart: str, date_column: str = "transaction_date") -> pd.DataFrame:
+    return pd.read_csv(FOLDER / "data" / f"{mart}.csv", parse_dates=[date_column])
 
 
 def in_period(df: pd.DataFrame, start, end) -> pd.DataFrame:
@@ -190,6 +191,54 @@ def callout(code: str, daily: pd.DataFrame, chosen: str | None) -> str:
     )
 
 
+def run_square(run: pd.Series) -> str:
+    """One recorded run. A failed run also gets a cross, so color is not the only signal."""
+    failed = run["status"] != "SUCCESS"
+    result = f"failed in {run['failed_task']}" if failed else "succeeded"
+    return (
+        f'<div class="run{" failed" if failed else ""}" '
+        f'title="{run["started_at_wib"]:%d %b, %H:%M} WIB: {result}">{"×" if failed else ""}</div>'
+    )
+
+
+def pipeline_panel(runs: pd.DataFrame) -> str:
+    """State of the pipeline when the data was exported. The page filters do not apply."""
+    last = runs.iloc[-1]
+    failed = last["status"] != "SUCCESS"
+    minutes, seconds = divmod(int(last["duration_seconds"]), 60)
+    html = (
+        f'<div class="row middle"><div class="badge{" failed" if failed else ""}">'
+        f"{'Failed' if failed else 'Success'}</div>"
+        f'<div style="flex:1"><div class="label">Last run</div><div class="small">'
+        f"{last['started_at_wib']:%d %b, %H:%M} WIB, {minutes}m {seconds}s"
+        f"{', in ' + last['failed_task'] if failed else ''}</div></div></div>"
+    )
+    checked = runs.dropna(subset="reconciliation_status")
+    if not checked.empty:
+        check = checked.iloc[-1]
+        layers = {"Postgres": "source_rows", "Snowflake": "warehouse_rows", "Marts": "mart_rows"}
+        stops = "".join(
+            f'<div class="stop">{name}<div class="number">{check[column]:,.0f}</div></div>'
+            for name, column in layers.items()
+        )
+        if check["reconciliation_status"] == "MATCH":
+            verdict = "Postgres and Snowflake hold the same transactions and the same amount."
+        else:
+            verdict = f"Mismatch: the amounts differ by {rupiah(check['amount_difference_idr'])}."
+        html += (
+            f'<div class="track">{stops}</div><div class="note">{verdict} '
+            "The marts leave out invalid amounts and double submits.</div>"
+        )
+    recent = runs.tail(RUNS_SHOWN)
+    succeeded = (recent["status"] == "SUCCESS").sum()
+    squares = "".join(run_square(run) for _, run in recent.iterrows())
+    return html + (
+        f'<div class="row small runs-label"><span class="label">Recorded runs, newest last</span>'
+        f"<span>{succeeded} of {len(recent)} succeeded</span></div>"
+        f'<div class="runs">{squares}</div>'
+    )
+
+
 # --- page -----------------------------------------------------------------------------
 
 st.set_page_config(page_title="E-wallet operations", page_icon="💳", layout="wide")
@@ -198,6 +247,7 @@ st.html(FOLDER / "style.css")
 all_daily = load("mart_daily_transactions")
 all_hourly = load("mart_hourly_transactions")
 all_quality = load("mart_daily_data_quality")
+pipeline_runs = load("mart_pipeline_runs", "started_at_wib").sort_values("started_at_wib")
 first_day = all_daily["transaction_date"].min().date()
 last_day = all_daily["transaction_date"].max().date()
 
@@ -263,22 +313,7 @@ left, center, right = st.columns([1, 1.15, 1.15], gap="medium")
 with left:
     with st.container(key="panel_pipeline"):
         heading("Pipeline")
-        received, excluded = quality["transaction_count"].sum(), quality["excluded_count"].sum()
-        stops = "".join(
-            f'<div class="stop">{name}</div>'
-            for name in ("Postgres", "S3", "Snowflake", "dbt", "Dashboard")
-        )
-        st.html(
-            f'<div class="row" style="align-items:center"><div class="badge">'
-            f"{1 - excluded / received:.2%}</div>"
-            f'<div style="flex:1"><div class="label">of received transactions</div>'
-            f'<div class="small">passed the quality rules</div></div></div>'
-            f'<div class="track">{stops}</div><div class="row">'
-            + figure("Received", f"{received:,}")
-            + figure("Excluded", f"{excluded:,}")
-            + figure("Data until", f"{last_day:%d %b}")
-            + "</div>"
-        )
+        st.html(pipeline_panel(pipeline_runs))
 
     with st.container(key="panel_merchants"):
         merchant_type = "REFUND" if chosen_type == "REFUND" else "PAYMENT"
@@ -302,8 +337,11 @@ with left:
 
     with st.container(key="panel_quality"):
         heading("Data quality")
+        received, excluded = quality["transaction_count"].sum(), quality["excluded_count"].sum()
+        passed = 1 - excluded / received
         st.html(
-            '<div class="label">Problems found in the source data</div><div class="row">'
+            bar(f"Passed the rules ({received:,} received)", f"{passed:.2%}", passed)
+            + '<div class="label problems">Problems found in the source data</div><div class="row">'
             + figure("Double submits", f"{quality['double_submit_count'].sum():,}")
             + figure("Invalid amounts", f"{quality['invalid_amount_count'].sum():,}")
             + figure("Unknown merchants", f"{quality['unknown_merchant_count'].sum():,}")

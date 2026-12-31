@@ -7,3 +7,10 @@ sources:
       - name: merchants
       - name: wallets
       - name: transactions
+
+  - name: audit
+    database: EWALLET
+    schema: AUDIT
+    tables:
+      - name: pipeline_runs
+      - name: reconciliation
