@@ -50,6 +50,11 @@ with DAG(
         task_id="dbt_build",
         bash_command=DBT_BUILD,
     )
+    # Compares rows and amounts per day with Postgres. A mismatch turns the run red.
+    reconcile = BashOperator(
+        task_id="reconcile",
+        bash_command=f"{PIPELINE} scripts.reconcile",
+    )
     # A teardown task runs even when earlier tasks failed, and it does not decide the color of
     # the run: a failed extract still gives a red run, although record_run itself succeeds.
     record_run = BashOperator(
@@ -66,5 +71,5 @@ with DAG(
         append_env=True,
     ).as_teardown()
 
-    # Only verified files are loaded, and dbt runs only on freshly loaded data.
-    extract_to_s3 >> verify_landing >> load_to_snowflake >> dbt_build >> record_run
+    # Each step runs only when the one before it succeeded.
+    extract_to_s3 >> verify_landing >> load_to_snowflake >> dbt_build >> reconcile >> record_run

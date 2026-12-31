@@ -40,3 +40,13 @@ def connect(
         # The pipeline runs no async queries, so always end the session on close.
         enable_server_session_keep_alive_auto_detection=False,
     )
+
+
+def connect_as_transformer(schema: str) -> snowflake.connector.SnowflakeConnection:
+    """Open a connection as the dbt user, the one that can read the marts."""
+    return connect(
+        user="EWALLET_TRANSFORMER_SVC",
+        key_file=os.getenv("SNOWFLAKE_DBT_KEY_FILE", "~/.snowflake/ewallet_transformer_key.p8"),
+        role="EWALLET_TRANSFORMER",
+        schema=schema,
+    )
