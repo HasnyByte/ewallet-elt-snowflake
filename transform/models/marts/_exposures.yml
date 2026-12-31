@@ -1,0 +1,15 @@
+# Who uses the marts. Makes the dashboard visible at the end of the lineage graph.
+exposures:
+  - name: ewallet_operations_dashboard
+    label: E-wallet operations dashboard
+    type: dashboard
+    maturity: high
+    url: https://ewallet-elt.streamlit.app
+    description: Public Streamlit dashboard. Reads CSV exports of these marts.
+    depends_on:
+      - ref('mart_daily_transactions')
+      - ref('mart_hourly_transactions')
+      - ref('mart_daily_data_quality')
+      - ref('mart_pipeline_runs')
+    owner:
+      name: HasnyByte

@@ -49,6 +49,10 @@ dbt: ## Build dbt models and run their tests
 reconcile: ## Compare transactions in Snowflake with the source (run after dbt)
 	uv run python -m scripts.reconcile
 
+dbt-docs: ## Generate the public dbt documentation page (docs/index.html)
+	uv run dbt docs generate --static --project-dir transform --profiles-dir transform
+	cp transform/target/static_index.html docs/index.html
+
 dashboard-data: ## Export the dashboard marts from Snowflake to CSV
 	uv run python -m dashboard.export_data
 
@@ -72,4 +76,4 @@ format: ## Auto-format code
 test: ## Run unit tests
 	uv run pytest
 
-.PHONY: help up down ps logs sim-logs psql schema extractor-role backfill extract verify-landing load dbt reconcile dashboard-data dashboard install check-db lint format test
+.PHONY: help up down ps logs sim-logs psql schema extractor-role backfill extract verify-landing load dbt dbt-docs reconcile dashboard-data dashboard install check-db lint format test

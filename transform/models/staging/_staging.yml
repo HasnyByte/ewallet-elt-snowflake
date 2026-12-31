@@ -2,16 +2,19 @@
 # reported on every run, and the marts decide how to handle those rows.
 models:
   - name: stg_users
+    description: Latest version of every user. Name, email and phone number arrive masked.
     columns:
       - name: user_id
         data_tests: [unique, not_null]
 
   - name: stg_merchants
+    description: Latest version of every merchant.
     columns:
       - name: merchant_id
         data_tests: [unique, not_null]
 
   - name: stg_wallets
+    description: Latest version of every wallet. Each user has one wallet.
     columns:
       - name: wallet_id
         data_tests: [unique, not_null]
@@ -24,10 +27,12 @@ models:
                 field: user_id
 
   - name: stg_transactions
+    description: Latest version of every transaction, including invalid ones.
     columns:
       - name: transaction_id
         data_tests: [unique, not_null]
       - name: transaction_ref
+        description: Readable reference, TRX-YYYYMMDD-number, with the date in Jakarta time.
         data_tests: [unique, not_null]
       - name: transaction_type
         data_tests:
@@ -42,6 +47,7 @@ models:
               arguments:
                 values: [APP, QRIS, BANK_TRANSFER]
       - name: status
+        description: REFUNDED is a payment that succeeded and was paid back later.
         data_tests:
           - accepted_values:
               name: transaction_status_is_known
@@ -55,6 +61,7 @@ models:
                 to: ref('stg_wallets')
                 field: wallet_id
       - name: merchant_id
+        description: Empty for transfers and top-ups. Some payments name a merchant that does not exist.
         data_tests:
           - relationships:
               name: transaction_merchant_exists
@@ -63,3 +70,6 @@ models:
                 field: merchant_id
               config:
                 severity: warn
+
+  - name: stg_user_versions
+    description: Every version of every user that ever landed. Input for dim_users_history.

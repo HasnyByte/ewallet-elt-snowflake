@@ -1,5 +1,6 @@
 sources:
   - name: raw
+    description: Loaded hourly from Parquet files in S3. Append-only, one row per row version.
     database: EWALLET
     schema: RAW
     tables:
@@ -9,6 +10,7 @@ sources:
       - name: transactions
 
   - name: audit
+    description: Written by the Airflow tasks record_run and reconcile.
     database: EWALLET
     schema: AUDIT
     tables:
