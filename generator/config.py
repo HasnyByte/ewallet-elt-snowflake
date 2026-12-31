@@ -7,7 +7,7 @@ SEED = 42
 NUM_USERS = 20_000
 NUM_MERCHANTS = 2_000
 
-# Transactions are generated for this many days before "now" (used from S2b-2).
+# Transactions are generated for this many days before "now".
 BACKFILL_DAYS = 90
 
 # Users registered up to this many days before "now"; merchants opened before the backfill window.
@@ -49,7 +49,7 @@ MERCHANT_NAME_PATTERNS = {
     "MOBILE_CREDIT": ["{} Cell", "{} Pulsa", "{} Phone"],
 }
 
-# --- Transactions (S2b-2) ---------------------------------------------------
+# --- Transactions ---------------------------------------------------
 
 NUM_TRANSACTIONS = 500_000
 
