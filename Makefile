@@ -61,9 +61,10 @@ install: ## Install Python dependencies with uv
 check-db: ## Check that the source database accepts connections
 	uv run python -m scripts.check_source_db
 
-lint: ## Lint and check formatting
+lint: ## Lint and check formatting (Python and SQL)
 	uv run ruff check .
 	uv run ruff format --check .
+	uvx sqlfluff@4.6.1 lint transform/macros transform/models transform/tests
 
 format: ## Auto-format code
 	uv run ruff format .

@@ -5,7 +5,8 @@ with changes as (
     -- Keep a version only when a tracked column differs from the version before it.
     select *
     from {{ ref('stg_user_versions') }}
-    qualify row_number() over (partition by user_id order by updated_at) = 1
+    qualify
+        row_number() over (partition by user_id order by updated_at) = 1
         or city is distinct from lag(city) over (partition by user_id order by updated_at)
         or kyc_tier is distinct from lag(kyc_tier) over (partition by user_id order by updated_at)
 ),

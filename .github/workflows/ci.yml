@@ -1,0 +1,48 @@
+# Checks every push and pull request. Needs no secrets: nothing here connects to AWS or Snowflake.
+# The pipeline itself is scheduled by Airflow, not by GitHub Actions.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  code:
+    name: Lint, tests and dbt project
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Install the locked dependencies
+        run: uv sync --frozen
+      - name: Lint Python and SQL
+        run: make lint
+      - name: Unit tests
+        run: make test
+      - name: Parse the dbt project
+        # Finds broken refs, sources and YAML without signing in to Snowflake.
+        run: uv run dbt parse --project-dir transform --profiles-dir transform
+        env:
+          SNOWFLAKE_ACCOUNT: not-used-by-parse
+          DBT_SEND_ANONYMOUS_USAGE_STATS: "false"
+
+  dag:
+    name: Airflow DAG import
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Import the DAG with the Airflow version of the project
+        run: |
+          image=$(sed -n 's/^FROM //p' airflow/Dockerfile)
+          docker run --rm -v "$PWD/airflow/dags:/opt/airflow/dags:ro" "$image" \
+            python /opt/airflow/dags/ewallet_elt.py

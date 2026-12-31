@@ -1,0 +1,7 @@
+# SQL style for the dbt project. Run with `make lint`.
+[sqlfluff]
+dialect = snowflake
+templater = jinja
+max_line_length = 110
+# Left out: rules about naming, column order and subqueries that do not make these models clearer.
+exclude_rules = AL03, AM04, RF04, ST05, ST06

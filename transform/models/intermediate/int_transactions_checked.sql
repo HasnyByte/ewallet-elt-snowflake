@@ -5,7 +5,10 @@ with transactions as (
 ),
 
 wallets as (
-    select wallet_id, user_id from {{ ref('stg_wallets') }}
+    select
+        wallet_id,
+        user_id
+    from {{ ref('stg_wallets') }}
 ),
 
 merchants as (
@@ -16,8 +19,9 @@ double_submits as (
     -- The same payment sent again within 10 seconds (double tap). The first one is kept.
     select transaction_id
     from transactions
-    where transaction_type = 'PAYMENT'
-      and status in ('SUCCESS', 'REFUNDED')
+    where
+        transaction_type = 'PAYMENT'
+        and status in ('SUCCESS', 'REFUNDED')
     qualify datediff(
         'second',
         lag(created_at) over (
@@ -37,7 +41,7 @@ flagged as (
         transactions.amount_idr <= 0 as has_invalid_amount,
         double_submits.transaction_id is not null as is_double_submit,
         transactions.merchant_id is not null
-            and merchants.merchant_id is null as has_unknown_merchant
+        and merchants.merchant_id is null as has_unknown_merchant
     from transactions
     left join wallets on transactions.wallet_id = wallets.wallet_id
     left join merchants on transactions.merchant_id = merchants.merchant_id

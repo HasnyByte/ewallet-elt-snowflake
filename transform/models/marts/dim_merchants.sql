@@ -8,4 +8,8 @@ from {{ ref('stg_merchants') }}
 
 union all
 
-select -1, 'Unknown merchant', 'UNKNOWN', 'Unknown'
+select
+    -1,
+    'Unknown merchant',
+    'UNKNOWN',
+    'Unknown'

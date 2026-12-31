@@ -25,5 +25,6 @@ select
     daily.amount_idr as daily_amount_idr
 from fact
 full outer join daily on fact.transaction_date = daily.transaction_date
-where fact.transaction_count is distinct from daily.transaction_count
-   or fact.amount_idr is distinct from daily.amount_idr
+where
+    fact.transaction_count is distinct from daily.transaction_count
+    or fact.amount_idr is distinct from daily.amount_idr
